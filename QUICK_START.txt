@@ -1,0 +1,115 @@
+╔══════════════════════════════════════════════════════════════╗
+║                                                              ║
+║         🗺️  GOOGLE MAPS SCRAPER - QUICK START 🚀            ║
+║                                                              ║
+║              Per Surface Laptop Go / Windows                 ║
+║                                                              ║
+╚══════════════════════════════════════════════════════════════╝
+
+┌──────────────────────────────────────────────────────────────┐
+│  📥 INSTALLAZIONE (Solo la prima volta)                      │
+└──────────────────────────────────────────────────────────────┘
+
+  1️⃣  Installa Python 3.9 o 3.10
+      ↓ https://www.python.org/downloads/
+      ⚠️  IMPORTANTE: Seleziona "Add Python to PATH"
+
+  2️⃣  Doppio click su: setup.bat
+      ⏱️  Aspetta 2-5 minuti
+
+  3️⃣  Quando vedi "INSTALLAZIONE COMPLETATA!" sei pronto! ✅
+
+
+┌──────────────────────────────────────────────────────────────┐
+│  🚀 AVVIARE IL PROGRAMMA                                     │
+└──────────────────────────────────────────────────────────────┘
+
+  1️⃣  Doppio click su: START.bat
+
+  2️⃣  Quando vedi "Running on http://127.0.0.1:5000"
+      apri il browser e vai su:
+
+      ➡️  http://localhost:5000
+
+  3️⃣  Usa l'interfaccia web! 🎨
+
+
+┌──────────────────────────────────────────────────────────────┐
+│  📊 COME USARLO                                              │
+└──────────────────────────────────────────────────────────────┘
+
+  Nell'interfaccia web:
+
+  1. Scrivi la tua ricerca
+     Es: "ristoranti Milano" o "hotel Roma"
+
+  2. Scegli quanti risultati vuoi
+     Da 1 a 100
+
+  3. Clicca "Avvia Ricerca"
+
+  4. Attendi che il browser si apra
+
+  5. Scarica il CSV con i risultati! 💾
+
+
+┌──────────────────────────────────────────────────────────────┐
+│  💡 DATI ESTRATTI                                            │
+└──────────────────────────────────────────────────────────────┘
+
+  Per ogni attività:
+
+  ✓ Nome dell'attività
+  ✓ Indirizzo completo
+  ✓ Numero di telefono
+  ✓ Sito web
+  ✓ Recensioni (numero e stelline)
+  ✓ Orari di apertura
+  ✓ Tipo di attività
+
+
+┌──────────────────────────────────────────────────────────────┐
+│  ❓ PROBLEMI?                                                │
+└──────────────────────────────────────────────────────────────┘
+
+  ⚠️  "Python non è installato"
+      → Installa Python da python.org
+      → Seleziona "Add Python to PATH"
+      → Riavvia il computer
+
+  ⚠️  "Il programma si chiude subito"
+      → Esegui di nuovo setup.bat
+      → Usa Python 3.9 o 3.10
+
+  ⚠️  "Il browser non si apre"
+      → Apri il terminale
+      → Esegui: python -m playwright install chromium
+
+  📖 Leggi LEGGIMI_WINDOWS.md per la guida completa!
+
+
+┌──────────────────────────────────────────────────────────────┐
+│  📁 FILE IMPORTANTI                                          │
+└──────────────────────────────────────────────────────────────┘
+
+  setup.bat              → Installa tutto
+  START.bat              → Avvia il programma
+  LEGGIMI_WINDOWS.md     → Guida completa in italiano
+  result.csv             → I tuoi risultati
+
+
+┌──────────────────────────────────────────────────────────────┐
+│  ⚡ CONSIGLI PER SURFACE LAPTOP GO                          │
+└──────────────────────────────────────────────────────────────┘
+
+  • Chiudi altre app mentre usi il programma
+  • Non cercare più di 50-100 risultati alla volta
+  • Collega il Surface alla corrente
+  • Il browser si apre visibile (è normale!)
+
+
+═══════════════════════════════════════════════════════════════
+
+          ✨ Fatto! Ora sei pronto per usarlo! ✨
+
+═══════════════════════════════════════════════════════════════
