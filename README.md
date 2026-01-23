@@ -18,7 +18,27 @@ Un potente strumento di web scraping per estrarre dati aziendali da Google Maps 
 ![API](https://img.shields.io/badge/API-REST-blue)
 ![Browser](https://img.shields.io/badge/Browser-Playwright-orange)
 
-## 📦 Installazione
+---
+
+## 🪟 **INSTALLAZIONE WINDOWS / SURFACE LAPTOP GO**
+
+### ⚡ **Setup Ultra-Facile in 3 Passi:**
+
+1. **Installa Python 3.9/3.10** → https://www.python.org/downloads/
+   ⚠️ IMPORTANTE: Seleziona **"Add Python to PATH"**
+
+2. **Doppio click su:** `setup.bat`
+   ⏱️ Aspetta 2-5 minuti (installa tutto automaticamente)
+
+3. **Doppio click su:** `START.bat`
+   🌐 Vai su http://localhost:5000 e inizia! 🎉
+
+📖 **Guida completa Windows**: Leggi [LEGGIMI_WINDOWS.md](LEGGIMI_WINDOWS.md)
+📋 **Quick Start**: Apri [QUICK_START.txt](QUICK_START.txt)
+
+---
+
+## 📦 Installazione (Linux/Mac)
 
 ### Prerequisiti
 - Python 3.8-3.9 (raccomandato 3.9)
