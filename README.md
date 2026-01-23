@@ -22,19 +22,31 @@ Un potente strumento di web scraping per estrarre dati aziendali da Google Maps 
 
 ## 🪟 **INSTALLAZIONE WINDOWS / SURFACE LAPTOP GO**
 
-### ⚡ **Setup Ultra-Facile in 3 Passi:**
+### ⚡ **Setup ULTRA-FACILE - Solo 2 PASSI!**
 
-1. **Installa Python 3.9/3.10** → https://www.python.org/downloads/
-   ⚠️ IMPORTANTE: Seleziona **"Add Python to PATH"**
+1. **Scarica il repository**
+   ```bash
+   git clone https://github.com/rickyvale04/GoogleMapsScraper_Ben.git
+   cd GoogleMapsScraper_Ben
+   ```
+   Oppure: Download ZIP ed estrai
 
-2. **Doppio click su:** `setup.bat`
-   ⏱️ Aspetta 2-5 minuti (installa tutto automaticamente)
+2. **Doppio click su:** `INSTALL_EVERYTHING.bat`
+   - ⏱️ Aspetta 3-7 minuti
+   - ✨ **Installa TUTTO automaticamente:**
+     - Python 3.10 (scarica e installa)
+     - Tutte le librerie Python
+     - Browser Chromium
+   - ✅ **Non serve installare NULLA manualmente!**
 
-3. **Doppio click su:** `START.bat`
-   🌐 Vai su http://localhost:5000 e inizia! 🎉
+### 🚀 **Usa il programma:**
 
-📖 **Guida completa Windows**: Leggi [LEGGIMI_WINDOWS.md](LEGGIMI_WINDOWS.md)
-📋 **Quick Start**: Apri [QUICK_START.txt](QUICK_START.txt)
+1. **Doppio click su:** `START.bat`
+2. **Vai su:** http://localhost:5000
+3. **Inizia a scrapare!** 🎉
+
+📖 **Guida completa Windows**: [LEGGIMI_WINDOWS.md](LEGGIMI_WINDOWS.md)
+📋 **Quick Start**: [QUICK_START.txt](QUICK_START.txt)
 
 ---
 
