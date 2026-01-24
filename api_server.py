@@ -9,6 +9,7 @@ from flask_cors import CORS
 import subprocess
 import json
 import os
+import sys
 import csv
 import tempfile
 import threading
@@ -17,6 +18,9 @@ from datetime import datetime
 
 app = Flask(__name__)
 CORS(app)  # Abilita CORS per permettere richieste dall'interfaccia web
+
+# Python command varies by platform: 'python' on Windows, 'python3' on Unix
+PYTHON_CMD = 'python' if sys.platform == 'win32' else 'python3'
 
 # Store per i risultati delle ricerche attive
 active_searches = {}
@@ -198,7 +202,7 @@ def run_scraper_multi_city(search_id, query, filters, cities, min_per_city, targ
                 
                 # Comando per eseguire main.py per questa città
                 cmd = [
-                    'python3', 'main.py',
+                    PYTHON_CMD, 'main.py',
                     '-s', city_query,
                     '-t', str(city_target),
                     '-o', city_temp_file
@@ -278,9 +282,9 @@ def run_scraper_multi_city(search_id, query, filters, cities, min_per_city, targ
                         city_query += f" {filters}"
                     
                     additional_temp_file = f"temp_{search_id}_additional_{city}.csv"
-                    
+
                     cmd = [
-                        'python3', 'main.py',
+                        PYTHON_CMD, 'main.py',
                         '-s', city_query,
                         '-t', str(needed + 10),  # Extra buffer
                         '-o', additional_temp_file
@@ -366,10 +370,10 @@ def run_scraper(search_id, query, max_results, temp_file):
     """
     try:
         print(f"🔍 Avvio scraping per: {query}")
-        
+
         # Comando per eseguire main.py
         cmd = [
-            'python3', 'main.py',
+            PYTHON_CMD, 'main.py',
             '-s', query,
             '-t', str(max_results),
             '-o', temp_file
@@ -451,4 +455,4 @@ if __name__ == '__main__':
     print("   GET /health - Health check")
     print("\n" + "="*50)
     
-    app.run(host='0.0.0.0', port=5001, debug=True)
+    app.run(host='0.0.0.0', port=5000, debug=True)
