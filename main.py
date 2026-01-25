@@ -183,23 +183,60 @@ def scrape_places(search_for: str, total: int) -> List[Place]:
             # Wait for the search box to be fully loaded and visible
             logging.info("STEP 3: Waiting for search box...")
             try:
+                # First, wait for page to be stable
+                page.wait_for_load_state('networkidle', timeout=15000)
+                page.wait_for_timeout(3000)
+
+                # Take screenshot to see what's actually on the page
+                page.screenshot(path="debug_step3_before_search.png")
+                logging.info("Screenshot of page before searching for search box: debug_step3_before_search.png")
+
+                # Try to find search box with JavaScript first
+                logging.info("Trying to find search box with JavaScript...")
+                search_box_exists = page.evaluate("""
+                    () => {
+                        const box = document.getElementById('searchboxinput');
+                        if (box) {
+                            return {found: true, visible: box.offsetParent !== null};
+                        }
+                        return {found: false, visible: false};
+                    }
+                """)
+                logging.info(f"JavaScript search: {search_box_exists}")
+
                 # Try multiple selectors
                 selectors = [
-                    '//input[@id="searchboxinput"]',
+                    '#searchboxinput',
                     'input[id="searchboxinput"]',
+                    'input[name="q"]',
                     'input[aria-label*="Search"]',
-                    '#searchboxinput'
+                    'input[placeholder*="Search"]',
+                    '//input[@id="searchboxinput"]',
+                    '//input[@aria-label="Search Google Maps"]',
+                    '//input[contains(@class, "searchboxinput")]',
+                    'div[role="search"] input',
+                    '[data-tooltip="Search Google Maps"]'
                 ]
 
                 search_box = None
                 for selector in selectors:
                     logging.info(f"Trying selector: {selector}")
                     try:
-                        page.wait_for_selector(selector, timeout=5000, state='visible')
-                        search_box = page.locator(selector)
+                        # Wait for selector with longer timeout
+                        page.wait_for_selector(selector, timeout=3000, state='attached')
+                        search_box = page.locator(selector).first
+
                         if search_box.count() > 0:
-                            logging.info(f"✓ Found search box with selector: {selector}")
-                            break
+                            # Check if it's visible
+                            is_visible = search_box.is_visible()
+                            logging.info(f"Found element with {selector}, visible: {is_visible}")
+
+                            if is_visible:
+                                logging.info(f"✓ Found VISIBLE search box with selector: {selector}")
+                                break
+                            else:
+                                logging.info(f"Element found but not visible, trying next selector...")
+                                search_box = None
                     except Exception as e:
                         logging.warning(f"Selector {selector} failed: {e}")
                         continue
@@ -207,15 +244,48 @@ def scrape_places(search_for: str, total: int) -> List[Place]:
                 if not search_box or search_box.count() == 0:
                     logging.error("ERROR: Search box not found with any selector!")
                     page.screenshot(path="debug_error_no_searchbox.png")
-                    raise Exception("Search box not found!")
 
-                page.wait_for_timeout(2000)  # Extra wait for page stability
+                    # Try one more time with JavaScript to click on search
+                    logging.info("Last attempt: Using JavaScript to focus search...")
+                    try:
+                        page.evaluate("""
+                            () => {
+                                const searchBox = document.getElementById('searchboxinput');
+                                if (searchBox) {
+                                    searchBox.focus();
+                                    searchBox.click();
+                                    return true;
+                                }
+                                return false;
+                            }
+                        """)
+                        page.wait_for_timeout(1000)
+                        search_box = page.locator('#searchboxinput')
+
+                        if search_box.count() > 0:
+                            logging.info("JavaScript focus succeeded!")
+                        else:
+                            raise Exception("Search box not found even with JavaScript!")
+                    except:
+                        raise Exception("Search box not found!")
+
+                page.wait_for_timeout(1000)
                 page.screenshot(path="debug_step3_searchbox_found.png")
                 logging.info("✓ Search box is ready")
 
             except Exception as e:
                 logging.error(f"FATAL ERROR in step 3: {e}")
                 page.screenshot(path="debug_fatal_step3.png")
+
+                # Print page HTML to log for debugging
+                try:
+                    html = page.content()
+                    with open("debug_page_html.html", "w", encoding="utf-8") as f:
+                        f.write(html)
+                    logging.error("Page HTML saved to debug_page_html.html for inspection")
+                except:
+                    pass
+
                 raise
 
             # Click on the search box to focus it
