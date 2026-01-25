@@ -151,40 +151,144 @@ def scrape_places(search_for: str, total: int) -> List[Place]:
         
         try:
             # Navigate to Google Maps
+            logging.info("=" * 60)
+            logging.info("STEP 1: Navigating to Google Maps...")
             page.goto("https://www.google.com/maps", timeout=60000)
-            logging.info("Google Maps loaded")
+            logging.info("✓ Google Maps loaded successfully")
+
+            # Take screenshot for debugging
+            page.screenshot(path="debug_step1_loaded.png")
+            logging.info("Screenshot saved: debug_step1_loaded.png")
 
             # Try to dismiss cookie consent banner if it appears
+            logging.info("STEP 2: Looking for cookie consent banner...")
             try:
                 # Wait briefly for cookie banner
-                consent_button = page.locator('button:has-text("Accept all"), button:has-text("Reject all"), button:has-text("I agree")')
-                if consent_button.count() > 0:
-                    logging.info("Found cookie consent, clicking...")
+                page.wait_for_timeout(2000)
+                consent_button = page.locator('button:has-text("Accept all"), button:has-text("Reject all"), button:has-text("I agree"), button:has-text("Accetta tutto")')
+                button_count = consent_button.count()
+                logging.info(f"Found {button_count} consent buttons")
+
+                if button_count > 0:
+                    logging.info("Clicking cookie consent button...")
                     consent_button.first.click()
                     page.wait_for_timeout(1000)
+                    logging.info("✓ Cookie consent dismissed")
+                    page.screenshot(path="debug_step2_consent.png")
+                else:
+                    logging.info("No cookie consent found, continuing...")
             except Exception as e:
-                logging.info(f"No cookie banner or error dismissing it: {e}")
+                logging.warning(f"Cookie banner handling: {e}")
 
             # Wait for the search box to be fully loaded and visible
-            page.wait_for_selector('//input[@id="searchboxinput"]', timeout=10000)
-            page.wait_for_timeout(2000)  # Extra wait for page stability
+            logging.info("STEP 3: Waiting for search box...")
+            try:
+                # Try multiple selectors
+                selectors = [
+                    '//input[@id="searchboxinput"]',
+                    'input[id="searchboxinput"]',
+                    'input[aria-label*="Search"]',
+                    '#searchboxinput'
+                ]
+
+                search_box = None
+                for selector in selectors:
+                    logging.info(f"Trying selector: {selector}")
+                    try:
+                        page.wait_for_selector(selector, timeout=5000, state='visible')
+                        search_box = page.locator(selector)
+                        if search_box.count() > 0:
+                            logging.info(f"✓ Found search box with selector: {selector}")
+                            break
+                    except Exception as e:
+                        logging.warning(f"Selector {selector} failed: {e}")
+                        continue
+
+                if not search_box or search_box.count() == 0:
+                    logging.error("ERROR: Search box not found with any selector!")
+                    page.screenshot(path="debug_error_no_searchbox.png")
+                    raise Exception("Search box not found!")
+
+                page.wait_for_timeout(2000)  # Extra wait for page stability
+                page.screenshot(path="debug_step3_searchbox_found.png")
+                logging.info("✓ Search box is ready")
+
+            except Exception as e:
+                logging.error(f"FATAL ERROR in step 3: {e}")
+                page.screenshot(path="debug_fatal_step3.png")
+                raise
 
             # Click on the search box to focus it
-            search_box = page.locator('//input[@id="searchboxinput"]')
-            search_box.click()
-            page.wait_for_timeout(500)
+            logging.info("STEP 4: Clicking search box to focus...")
+            try:
+                search_box.click()
+                page.wait_for_timeout(500)
+                logging.info("✓ Search box clicked and focused")
+                page.screenshot(path="debug_step4_clicked.png")
+            except Exception as e:
+                logging.error(f"ERROR clicking search box: {e}")
+                page.screenshot(path="debug_error_click.png")
+                raise
 
             # Type the search query
-            logging.info(f"Typing search query: {search_for}")
-            search_box.fill(search_for)
-            page.wait_for_timeout(1000)
+            logging.info(f"STEP 5: Typing search query: '{search_for}'")
+            try:
+                # Clear any existing text first
+                search_box.fill("")
+                page.wait_for_timeout(200)
+
+                # Type the query
+                search_box.fill(search_for)
+                page.wait_for_timeout(1000)
+
+                # Verify text was entered
+                input_value = search_box.input_value()
+                logging.info(f"✓ Text entered in search box: '{input_value}'")
+                page.screenshot(path="debug_step5_text_entered.png")
+
+                if not input_value or input_value != search_for:
+                    logging.warning(f"WARNING: Expected '{search_for}' but got '{input_value}'")
+                    # Try typing with keyboard instead
+                    logging.info("Retrying with keyboard typing...")
+                    search_box.click()
+                    page.keyboard.type(search_for, delay=100)
+                    page.wait_for_timeout(500)
+                    input_value = search_box.input_value()
+                    logging.info(f"After retry: '{input_value}'")
+
+            except Exception as e:
+                logging.error(f"ERROR typing search query: {e}")
+                page.screenshot(path="debug_error_typing.png")
+                raise
 
             # Press Enter to search
-            page.keyboard.press("Enter")
-            logging.info("Search submitted, waiting for results...")
+            logging.info("STEP 6: Pressing Enter to search...")
+            try:
+                page.keyboard.press("Enter")
+                logging.info("✓ Enter pressed, waiting for results...")
+                page.wait_for_timeout(3000)
+                page.screenshot(path="debug_step6_search_submitted.png")
+            except Exception as e:
+                logging.error(f"ERROR pressing Enter: {e}")
+                page.screenshot(path="debug_error_enter.png")
+                raise
 
             # Wait for results to appear
-            page.wait_for_selector('//a[contains(@href, "https://www.google.com/maps/place")]', timeout=30000)
+            logging.info("STEP 7: Waiting for search results...")
+            try:
+                page.wait_for_selector('//a[contains(@href, "https://www.google.com/maps/place")]', timeout=30000)
+                results_count = page.locator('//a[contains(@href, "https://www.google.com/maps/place")]').count()
+                logging.info(f"✓ Search results appeared! Found {results_count} initial results")
+                page.screenshot(path="debug_step7_results.png")
+            except Exception as e:
+                logging.error(f"ERROR waiting for results: {e}")
+                page.screenshot(path="debug_error_no_results.png")
+                # Don't raise here, continue anyway
+                logging.warning("Continuing despite results timeout...")
+
+            logging.info("=" * 60)
+            logging.info("Search process completed, starting scraping...")
+            logging.info("=" * 60)
             page.hover('//a[contains(@href, "https://www.google.com/maps/place")]')
             
             previously_counted = 0
@@ -269,9 +373,32 @@ def scrape_places(search_for: str, total: int) -> List[Place]:
                     # Try to recover by waiting and continuing
                     page.wait_for_timeout(1000)
                     continue
-                    
+
+        except Exception as e:
+            # Catch any unhandled exception in the main try block
+            logging.error("=" * 60)
+            logging.error("FATAL ERROR OCCURRED!")
+            logging.error(f"Error type: {type(e).__name__}")
+            logging.error(f"Error message: {str(e)}")
+            logging.error("=" * 60)
+
+            # Try to take screenshot if page is still accessible
+            try:
+                page.screenshot(path="debug_fatal_error.png")
+                logging.error("Screenshot saved: debug_fatal_error.png")
+            except:
+                logging.error("Could not save error screenshot")
+
+            # Re-raise the exception so it gets reported
+            raise
+
         finally:
-            browser.close()
+            logging.info("Closing browser...")
+            try:
+                browser.close()
+                logging.info("Browser closed successfully")
+            except Exception as e:
+                logging.error(f"Error closing browser: {e}")
     
     logging.info(f"Final result: {len(places)} places extracted")
     return places
