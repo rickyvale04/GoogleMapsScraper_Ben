@@ -20,12 +20,14 @@ Doppio click su:
 INSTALL_EVERYTHING.bat
 ```
 
-Aspetta 3-7 minuti. L'installer scarica e installa:
-- Python 3.10
-- Tutte le librerie necessarie
-- Browser Chromium
+Aspetta 3-7 minuti. L'installer **intelligente**:
+- ✅ Controlla se hai Python installato
+- ✅ Se hai Python sbagliato (es: 3.13, 3.14) → **LO RIMUOVE AUTOMATICAMENTE**
+- ✅ Scarica e installa Python 3.10.11 (versione giusta)
+- ✅ Installa tutte le librerie necessarie
+- ✅ Installa browser Chromium
 
-**Non serve installare NULLA manualmente!**
+**Non serve fare NULLA manualmente! L'installer fa tutto da solo!**
 
 ---
 
@@ -70,6 +72,9 @@ Tutto salvato in CSV (apribile con Excel).
 
 ## PROBLEMI COMUNI
 
+**"Ho Python 3.13 / 3.14 / altra versione"**
+→ Nessun problema! INSTALL_EVERYTHING.bat lo rimuove automaticamente e installa Python 3.10
+
 **"Python non trovato"**
 → Ri-esegui INSTALL_EVERYTHING.bat
 
@@ -81,6 +86,9 @@ Tutto salvato in CSV (apribile con Excel).
 
 **"Errore connessione localhost:5000"**
 → Controlla che START.bat sia in esecuzione
+
+**"Python ancora sbagliato dopo installer"**
+→ Riavvia il computer e ri-esegui INSTALL_EVERYTHING.bat
 
 ---
 
