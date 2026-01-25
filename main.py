@@ -124,11 +124,20 @@ def scrape_places(search_for: str, total: int) -> List[Place]:
         
         if platform.system() == "Windows":
             browser_path = r"C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe"
-            browser = p.chromium.launch(
-                executable_path=browser_path, 
-                headless=False,
-                args=browser_args
-            )
+            # Try to use Chrome if available, otherwise use Chromium
+            if os.path.exists(browser_path):
+                logging.info(f"Using Chrome: {browser_path}")
+                browser = p.chromium.launch(
+                    executable_path=browser_path,
+                    headless=False,
+                    args=browser_args
+                )
+            else:
+                logging.info("Chrome not found, using Playwright Chromium")
+                browser = p.chromium.launch(
+                    headless=False,
+                    args=browser_args
+                )
         else:
             browser = p.chromium.launch(
                 headless=False,
@@ -141,11 +150,41 @@ def scrape_places(search_for: str, total: int) -> List[Place]:
         page.set_default_timeout(30000)  # 30 seconds default timeout
         
         try:
-            page.goto("https://www.google.com/maps/@32.9817464,70.1930781,3.67z?", timeout=60000)
+            # Navigate to Google Maps
+            page.goto("https://www.google.com/maps", timeout=60000)
+            logging.info("Google Maps loaded")
+
+            # Try to dismiss cookie consent banner if it appears
+            try:
+                # Wait briefly for cookie banner
+                consent_button = page.locator('button:has-text("Accept all"), button:has-text("Reject all"), button:has-text("I agree")')
+                if consent_button.count() > 0:
+                    logging.info("Found cookie consent, clicking...")
+                    consent_button.first.click()
+                    page.wait_for_timeout(1000)
+            except Exception as e:
+                logging.info(f"No cookie banner or error dismissing it: {e}")
+
+            # Wait for the search box to be fully loaded and visible
+            page.wait_for_selector('//input[@id="searchboxinput"]', timeout=10000)
+            page.wait_for_timeout(2000)  # Extra wait for page stability
+
+            # Click on the search box to focus it
+            search_box = page.locator('//input[@id="searchboxinput"]')
+            search_box.click()
+            page.wait_for_timeout(500)
+
+            # Type the search query
+            logging.info(f"Typing search query: {search_for}")
+            search_box.fill(search_for)
             page.wait_for_timeout(1000)
-            page.locator('//input[@id="searchboxinput"]').fill(search_for)
+
+            # Press Enter to search
             page.keyboard.press("Enter")
-            page.wait_for_selector('//a[contains(@href, "https://www.google.com/maps/place")]')
+            logging.info("Search submitted, waiting for results...")
+
+            # Wait for results to appear
+            page.wait_for_selector('//a[contains(@href, "https://www.google.com/maps/place")]', timeout=30000)
             page.hover('//a[contains(@href, "https://www.google.com/maps/place")]')
             
             previously_counted = 0
