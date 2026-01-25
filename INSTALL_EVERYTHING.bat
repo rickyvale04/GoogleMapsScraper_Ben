@@ -18,27 +18,122 @@ pause
 cls
 
 REM ========================================
-REM STEP 1: CHECK IF PYTHON IS ALREADY INSTALLED
+REM STEP 1: CHECK PYTHON VERSION
 REM ========================================
 echo.
-echo [1/5] Controllo Python...
+echo [1/6] Controllo versione Python...
 echo.
 
+set REQUIRED_PYTHON_VERSION=3.10
+set PYTHON_FOUND=0
+set PYTHON_VERSION_OK=0
+
+REM Check if python exists
 python --version >nul 2>&1
 if %errorlevel% == 0 (
-    echo [OK] Python gia' installato!
-    python --version
+    set PYTHON_FOUND=1
+
+    REM Get Python version
+    for /f "tokens=2" %%i in ('python --version 2^>^&1') do set CURRENT_PYTHON_VERSION=%%i
+
+    echo [INFO] Python trovato: %CURRENT_PYTHON_VERSION%
     echo.
-    goto SKIP_PYTHON_INSTALL
+
+    REM Check if version starts with 3.10
+    echo %CURRENT_PYTHON_VERSION% | findstr /B "3.10" >nul
+    if %errorlevel% == 0 (
+        set PYTHON_VERSION_OK=1
+        echo [OK] Versione Python corretta (3.10.x)
+        echo.
+        goto SKIP_PYTHON_INSTALL
+    ) else (
+        echo [!] ATTENZIONE: Versione Python NON compatibile!
+        echo    Installata: %CURRENT_PYTHON_VERSION%
+        echo    Richiesta:  3.10.x
+        echo.
+        echo [ACTION] Disinstallazione automatica in corso...
+        echo.
+        goto UNINSTALL_PYTHON
+    )
+) else (
+    echo [!] Python NON trovato.
+    echo [ACTION] Installazione Python 3.10.11 in corso...
+    echo.
+    goto DOWNLOAD_PYTHON
 )
 
-echo [!] Python NON trovato. Installazione automatica...
+REM ========================================
+REM STEP 2: UNINSTALL INCOMPATIBLE PYTHON
+REM ========================================
+:UNINSTALL_PYTHON
+echo [2/6] Disinstallazione Python %CURRENT_PYTHON_VERSION%...
+echo.
+echo Questo puo' richiedere 1-2 minuti...
 echo.
 
+REM Try multiple uninstall methods
+
+REM Method 1: Try with WinGet (Windows 10/11)
+echo Tentativo 1: WinGet...
+winget uninstall --name "Python 3" --silent >nul 2>&1
+timeout /t 2 /nobreak >nul
+
+REM Method 2: Try with WMIC
+echo Tentativo 2: WMIC...
+wmic product where "name like 'Python 3%%'" call uninstall /nointeractive >nul 2>&1
+timeout /t 2 /nobreak >nul
+
+REM Method 3: Try to find Python installer in AppData
+echo Tentativo 3: Ricerca uninstaller...
+set UNINSTALLER_FOUND=0
+
+REM Check common Python installation paths
+if exist "%LOCALAPPDATA%\Programs\Python\Python3*\unins*.exe" (
+    for /f "delims=" %%i in ('dir /b /s "%LOCALAPPDATA%\Programs\Python\Python3*\unins*.exe" 2^>nul') do (
+        echo Trovato uninstaller: %%i
+        "%%i" /SILENT
+        set UNINSTALLER_FOUND=1
+        timeout /t 3 /nobreak >nul
+    )
+)
+
+REM Check Program Files
+if exist "%ProgramFiles%\Python3*\unins*.exe" (
+    for /f "delims=" %%i in ('dir /b /s "%ProgramFiles%\Python3*\unins*.exe" 2^>nul') do (
+        echo Trovato uninstaller: %%i
+        "%%i" /SILENT
+        set UNINSTALLER_FOUND=1
+        timeout /t 3 /nobreak >nul
+    )
+)
+
+REM Wait for uninstallation to complete
+timeout /t 5 /nobreak >nul
+
+REM Verify Python was removed
+python --version >nul 2>&1
+if %errorlevel% == 0 (
+    echo.
+    echo [!] ATTENZIONE: Python ancora presente dopo disinstallazione.
+    echo.
+    echo ISTRUZIONI MANUALI:
+    echo    1. Apri: Impostazioni ^> App ^> App installate
+    echo    2. Cerca "Python"
+    echo    3. Clicca "Disinstalla"
+    echo    4. Ri-esegui questo script
+    echo.
+    pause
+    exit /b 1
+) else (
+    echo [OK] Python disinstallato con successo!
+    echo.
+)
+
 REM ========================================
-REM STEP 2: DOWNLOAD PYTHON
+REM STEP 3: DOWNLOAD PYTHON 3.10.11
 REM ========================================
-echo [2/5] Download Python 3.10.11...
+:DOWNLOAD_PYTHON
+echo [3/6] Download Python 3.10.11...
 echo.
 
 set PYTHON_VERSION=3.10.11
@@ -49,6 +144,7 @@ echo URL: %PYTHON_URL%
 echo.
 
 REM Download using PowerShell
+echo Download in corso... (puo' richiedere 1-2 minuti)
 powershell -Command "& {[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12; Invoke-WebRequest -Uri '%PYTHON_URL%' -OutFile '%TEMP%\%PYTHON_INSTALLER%' -UseBasicParsing}"
 
 if not exist "%TEMP%\%PYTHON_INSTALLER%" (
@@ -68,9 +164,9 @@ echo [OK] Download completato!
 echo.
 
 REM ========================================
-REM STEP 3: INSTALL PYTHON SILENTLY
+REM STEP 4: INSTALL PYTHON 3.10.11
 REM ========================================
-echo [3/5] Installazione Python...
+echo [4/6] Installazione Python 3.10.11...
 echo.
 echo Attendere... (puo' richiedere 2-3 minuti)
 echo.
@@ -83,10 +179,13 @@ REM - Include_test=0 (skip tests)
 "%TEMP%\%PYTHON_INSTALLER%" /quiet InstallAllUsers=0 PrependPath=1 Include_pip=1 Include_test=0 Include_doc=0
 
 REM Wait for installation to complete
-timeout /t 5 /nobreak >nul
+timeout /t 10 /nobreak >nul
 
 REM Refresh environment variables
 call refreshenv >nul 2>&1
+
+REM Close and reopen command prompt environment
+set PATH=%LOCALAPPDATA%\Programs\Python\Python310;%LOCALAPPDATA%\Programs\Python\Python310\Scripts;%PATH%
 
 echo [OK] Python installato!
 echo.
@@ -100,23 +199,25 @@ if %errorlevel% neq 0 (
     echo.
     echo [!] ATTENZIONE: Python installato ma non trovato nel PATH
     echo.
-    echo CHIUDI questa finestra e RIAVVIA il computer
-    echo Poi ri-esegui questo script.
+    echo SOLUZIONE:
+    echo    1. CHIUDI questa finestra
+    echo    2. RIAVVIA il computer
+    echo    3. Ri-esegui questo script
     echo.
     pause
     exit /b 1
 )
 
 echo [OK] Python installato correttamente!
-python --version
+for /f "tokens=2" %%i in ('python --version 2^>^&1') do echo    Versione: %%i
 echo.
 
 :SKIP_PYTHON_INSTALL
 
 REM ========================================
-REM STEP 4: UPGRADE PIP
+REM STEP 5: UPGRADE PIP
 REM ========================================
-echo [4/5] Aggiornamento pip...
+echo [5/6] Aggiornamento pip...
 echo.
 
 python -m pip install --upgrade pip --quiet --no-warn-script-location
@@ -129,9 +230,9 @@ if %errorlevel% neq 0 (
 echo.
 
 REM ========================================
-REM STEP 5: INSTALL PYTHON PACKAGES
+REM STEP 6: INSTALL PYTHON PACKAGES
 REM ========================================
-echo [5/5] Installazione librerie Python...
+echo [6/6] Installazione librerie Python...
 echo.
 
 if not exist "requirements.txt" (
@@ -144,6 +245,7 @@ if not exist "requirements.txt" (
 )
 
 echo Installazione da requirements.txt...
+echo Questo puo' richiedere 2-3 minuti...
 echo.
 
 REM Install packages
@@ -164,9 +266,9 @@ echo [OK] Librerie installate!
 echo.
 
 REM ========================================
-REM STEP 6: INSTALL PLAYWRIGHT BROWSERS
+REM STEP 7: INSTALL PLAYWRIGHT BROWSERS
 REM ========================================
-echo [6/6] Installazione browser Playwright...
+echo [7/7] Installazione browser Playwright...
 echo.
 echo Download Chromium... (puo' richiedere 2-3 minuti)
 echo.
@@ -203,7 +305,7 @@ echo.
 REM Show Python version
 python --version 2>nul
 if %errorlevel% == 0 (
-    echo    [OK] Python installato
+    for /f "tokens=2" %%i in ('python --version 2^>^&1') do echo    [OK] Python %%i
 ) else (
     echo    [X] Python non trovato
 )
@@ -242,7 +344,12 @@ echo.
 echo    2. Apri il browser e vai su:
 echo       http://localhost:5000
 echo.
-echo    3. Inizia a usare Google Maps Scraper!
+echo    3. Compila TUTTI i campi:
+echo       - Query: "ristoranti"
+echo       - Citta': "Milano"  (OBBLIGATORIO!)
+echo       - Risultati: 50
+echo.
+echo    4. Click "Avvia Ricerca" e aspetta!
 echo.
 echo ================================================================
 echo.
