@@ -233,28 +233,71 @@ def scrape_places(search_for: str, total: int) -> List[Place]:
             # Type the search query
             logging.info(f"STEP 5: Typing search query: '{search_for}'")
             try:
-                # Clear any existing text first
-                search_box.fill("")
-                page.wait_for_timeout(200)
+                # METHOD 1: Try keyboard typing (simulates real user typing)
+                logging.info("Method 1: Keyboard typing character by character...")
+                search_box.click()
+                page.wait_for_timeout(500)
 
-                # Type the query
-                search_box.fill(search_for)
+                # Type each character with delay
+                page.keyboard.type(search_for, delay=50)
                 page.wait_for_timeout(1000)
 
                 # Verify text was entered
                 input_value = search_box.input_value()
-                logging.info(f"✓ Text entered in search box: '{input_value}'")
+                logging.info(f"After Method 1: '{input_value}'")
+
+                # If still empty, try METHOD 2
+                if not input_value or len(input_value) == 0:
+                    logging.warning("Method 1 failed, trying Method 2: Direct value injection...")
+
+                    # Use JavaScript to directly set the value
+                    page.evaluate(f"""
+                        const searchBox = document.getElementById('searchboxinput');
+                        if (searchBox) {{
+                            searchBox.value = '{search_for}';
+                            searchBox.dispatchEvent(new Event('input', {{ bubbles: true }}));
+                            searchBox.dispatchEvent(new Event('change', {{ bubbles: true }}));
+                        }}
+                    """)
+                    page.wait_for_timeout(500)
+
+                    input_value = search_box.input_value()
+                    logging.info(f"After Method 2: '{input_value}'")
+
+                # If STILL empty, try METHOD 3
+                if not input_value or len(input_value) == 0:
+                    logging.warning("Method 2 failed, trying Method 3: Focus + type...")
+
+                    # Force focus with JavaScript
+                    page.evaluate("""
+                        const searchBox = document.getElementById('searchboxinput');
+                        if (searchBox) {
+                            searchBox.focus();
+                        }
+                    """)
+                    page.wait_for_timeout(300)
+
+                    # Triple click to select all (if any text)
+                    search_box.click(click_count=3)
+                    page.wait_for_timeout(200)
+
+                    # Type again
+                    page.keyboard.type(search_for, delay=80)
+                    page.wait_for_timeout(1000)
+
+                    input_value = search_box.input_value()
+                    logging.info(f"After Method 3: '{input_value}'")
+
+                # Final verification
                 page.screenshot(path="debug_step5_text_entered.png")
 
-                if not input_value or input_value != search_for:
-                    logging.warning(f"WARNING: Expected '{search_for}' but got '{input_value}'")
-                    # Try typing with keyboard instead
-                    logging.info("Retrying with keyboard typing...")
-                    search_box.click()
-                    page.keyboard.type(search_for, delay=100)
-                    page.wait_for_timeout(500)
-                    input_value = search_box.input_value()
-                    logging.info(f"After retry: '{input_value}'")
+                if input_value and len(input_value) > 0:
+                    logging.info(f"✓ SUCCESS! Text in search box: '{input_value}'")
+                else:
+                    logging.error(f"✗ FAILED! Search box is still empty!")
+                    logging.error("This is a critical error - cannot continue without search query")
+                    page.screenshot(path="debug_critical_empty_searchbox.png")
+                    raise Exception(f"Failed to type search query '{search_for}' into search box")
 
             except Exception as e:
                 logging.error(f"ERROR typing search query: {e}")
