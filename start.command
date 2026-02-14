@@ -1,35 +1,35 @@
 #!/bin/bash
 
-# Vai nella directory dello script
+# Navigate to script directory
 cd "$(dirname "$0")"
 
 clear
 echo "========================================="
-echo "  🗺️  GOOGLE MAPS SCRAPER - SERVER"
+echo "  GOOGLE MAPS SCRAPER - SERVER"
 echo "========================================="
 echo ""
-echo "📂 Working directory: $(pwd)"
+echo "Working directory: $(pwd)"
 echo ""
 
-# Attiva virtual environment se esiste
+# Activate virtual environment if it exists
 if [ -d ".venv" ]; then
-    echo "🐍 Activating virtual environment..."
+    echo "Activating virtual environment..."
     source .venv/bin/activate
 fi
 
-echo "🚀 Starting server..."
+echo "Starting server..."
 echo ""
-echo "📱 Interface available at:"
+echo "Interface available at:"
 echo "   http://localhost:5001"
 echo ""
 echo "Press Ctrl+C to stop the server"
 echo "========================================="
 echo ""
 
-# Avvia il server
+# Start the server
 python3 api_server.py
 
-# Tieni aperto il Terminal
+# Keep Terminal open
 echo ""
 echo "Server stopped. Press any key to close..."
 read -n 1
